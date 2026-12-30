@@ -2,7 +2,7 @@
    所多瑪 3D：遊戲規則（和 2D 版相同，長度單位改為「公尺感」的 3D 單位）
    座標：x 向右、z 向鏡頭；角度 0 朝右、90 度朝鏡頭
    ========================================================= */
-const $ = s => document.querySelector(s), stage = $('#stage'), ov = $('#ov'), ox = ov.getContext('2d');
+const $ = s => document.querySelector(s), stage = $('#stage');
 const rand = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rand(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
 const d2 = (ax, az, bx, bz) => { const dx = ax - bx, dz = az - bz; return dx * dx + dz * dz; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t);
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -182,7 +182,7 @@ function updateCar(c, dt) {
 
 /* ---------- 特效小工具 ---------- */
 // o：r/r1 起訖大小、c 顏色、a 透明度、life 壽命、sp 向外速度、up 向上速度、g 重力、add 發光、k 種類
-function puff(x, y, z, n, o) { if (G.pt.length > 620) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = rand(0, 7), s = (o.sp || 0) * rand(.35, 1), c = Array.isArray(o.c[0]) ? pick(o.c) : o.c; G.pt.push({ x: x + rand(-1, 1) * (o.w || 0), y: y + rand(0, o.h || 0), z: z + rand(-1, 1) * (o.w || 0), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (o.up || 0) * rand(.5, 1.2), g: o.g || 0, r: o.r * rand(.7, 1.2), r1: (o.r1 === undefined ? o.r : o.r1) * rand(.8, 1.2), c, a: o.a || 1, t: 0, life: o.life * rand(.7, 1.2), drag: o.drag || 1.2, add: o.add || 0, k: o.k || 0, s: Math.random() }); } }
+function puff(x, y, z, n, o) { if (G.pt.length > 620 * E.fx) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const a = rand(0, 7), s = (o.sp || 0) * rand(.35, 1), c = Array.isArray(o.c[0]) ? pick(o.c) : o.c; G.pt.push({ x: x + rand(-1, 1) * (o.w || 0), y: y + rand(0, o.h || 0), z: z + rand(-1, 1) * (o.w || 0), vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: (o.up || 0) * rand(.5, 1.2), g: o.g || 0, r: o.r * rand(.7, 1.2), r1: (o.r1 === undefined ? o.r : o.r1) * rand(.8, 1.2), c, a: o.a || 1, t: 0, life: o.life * rand(.7, 1.2), drag: o.drag || 1.2, add: o.add || 0, k: o.k || 0, s: Math.random() }); } }
 const ring = (x, z, r, life, cr, cg, cb, a = 1) => G.fx.push({ k: 'ring', x, z, r, t: 0, life, c: [cr, cg, cb], a });
 const FIREC = [[2.4, .55, .06], [2.6, 1.1, .16], [2.6, 1.9, .5]];
 function floater(x, y, z, text, color, size) { G.floaters.push({ x, y, z, text, color: color || '#ffe066', size: size || 14, t: 0, life: 1 }); }
@@ -195,7 +195,8 @@ function kill(e, style) {
     e.dead = true; G.lost++; G.score -= RESCUE_SCORE; G.fx.push({ k: 'soul', x: e.x, z: e.z, t: 0, life: 1.8, sway: 0 }); floater(e.x, 2.6, e.z, '義人殞落 -' + RESCUE_SCORE, '#ff6b5e', 18); toast('義人被災禍波及了…'); sfx('fail'); return 0;
   }
   e.dead = true; const car = !!e.kind, pts = car ? CARS[e.kind].pts : 10; if (G.mode !== 'demo') G.score += pts; if (car) G.killsC++; else G.killsP++;
-  floater(e.x, car ? 3 : 2.4, e.z, '+' + pts, car ? '#ffd43b' : '#ffffff', car ? 16 : 14);
+  if (!G.floaters.some(f => f.size < 17 && f.t < .3 && d2(f.x, f.z, e.x, e.z) < 1.6)) floater(e.x, car ? 3 : 2.4, e.z, '+' + pts, // 同一處只留一個，避免疊成一團
+    car ? '#ffd43b' : '#ffffff', car ? 16 : 14);
   if (style === 'salt') { G.statues.push({ e, x: e.x, z: e.z, ang: car ? e.ang : e.va, t: 0, life: 9, seed: rand(0, 6) }); puff(e.x, .6, e.z, 5, { r: .16, r1: .02, c: [1.6, 1.7, 1.9], life: .8, up: 2.4, sp: 1.2, add: 1, w: .4, h: 1.2 }); }
   else if (car) { G.wrecks.push({ e, x: e.x, z: e.z, ang: e.ang, t: 0, life: 6 }); puff(e.x, .8, e.z, 7, { r: .7, r1: 2, c: [.16, .13, .11], a: .6, life: 1.4, up: 2.2, sp: 1.4, k: 1, w: .7 }); puff(e.x, .8, e.z, 8, { r: .5, r1: .1, c: FIREC, life: .5, up: 3, sp: 3, add: 1, w: .6 }); sfx('crash'); }
   else { G.fx.push({ k: 'soul', x: e.x, z: e.z, t: 0, life: 1.4, sway: rand(0, 6) }); if (style === 'burn') puff(e.x, .8, e.z, 5, { r: .42, r1: .05, c: FIREC, life: .55, up: 3.2, sp: 1.2, add: 1, w: .25 }); puff(e.x, .9, e.z, 4, { r: .45, r1: 1.0, c: [.85, .80, .74], a: .5, life: .5, up: .8, sp: 1.8, k: 1 }); }
@@ -205,7 +206,7 @@ function killArea(x, z, r, style, noCombo) {
   let n = 0; for (const p of G.people) if (!p.dead && d2(p.x, p.z, x, z) <= (r + .45) ** 2) n += kill(p, style); for (const c of G.cars) if (!c.dead && d2(c.x, c.z, x, z) <= (r + c.len * .35) ** 2) n += kill(c, style);
   if (!noCombo) combo(n, x, z); alarm(x, z, r + 9); return n;
 }
-function softFlash() { if (G.t - (G.lastSoft || -9) < .4) return; G.lastSoft = G.t; G.flash = Math.max(G.flash, .1); G.flashC = '255,255,248'; } // 閃光減弱且限制頻率，避免刺眼
+function softFlash() { if (G.t - (G.lastSoft || -9) < .4) return; G.lastSoft = G.t; G.flash = Math.max(G.flash, .1); G.flashC = [1, 1, .97]; } // 閃光減弱且限制頻率，避免刺眼
 function combo(n, x, z) { if (n > G.maxCombo) G.maxCombo = n; if (n >= 3 && G.mode !== 'demo') { const b = n * COMBO_PER; G.score += b; floater(x, 4.6, z, n + ' 連殺！+' + b, '#ff9a4d', 17 + Math.min(n, 13)); } }
 function alarm(x, z, r) { for (const p of G.people) if (!p.dead && p.state === 'walk' && d2(p.x, p.z, x, z) < r * r) { p.flee = 2.5; p.fx = x; p.fz = z; } }
 
@@ -311,11 +312,11 @@ function sync(t) {
   for (const f of G.fx) { const k = f.t / f.life;
     if (f.k === 'ring') D.add(f.x, f.z, f.r * (.25 + .75 * Math.sqrt(k)), .10, f.c[0], f.c[1], f.c[2], (1 - k) * f.a, 1, k);
     else if (f.k === 'soul') { const s = Math.min(1, f.t * 6) * clamp((1 - k) * 3, 0, 1) * 1.1; h.soul.add(f.x + Math.sin(f.t * 6 + f.sway) * .22, .9 + f.t * 2.5, f.z, Math.PI / 2 - Math.PI / 2, s); }
-    else if (f.k === 'salt') { const a = 1 - k; B.add(f.x, f.z, 1.8 * (1 - k * .5), 1.5 * (1 - k * .5), 1.6, 1.7, 1.9, a * 1.1, 0, 60, 0, 1); P.add(f.x, .8, f.z, 3.4 * (.6 + k), 1.4, 1.5, 1.7, a * .7, 0, 1); }
+    else if (f.k === 'salt') { const a = 1 - k; B.add(f.x, f.z, 1.35 * (1 - k * .5), 1.1 * (1 - k * .5), 1.6, 1.7, 1.9, a * .62, 0, 60, 0, 1); P.add(f.x, .8, f.z, 3.4 * (.6 + k), 1.4, 1.5, 1.7, a * .7, 0, 1); }
     else if (f.k === 'zone') D.add(f.x, f.z, f.r, .09, 2.2, .75, .12, (1 - k) * .95, 5);
     else if (f.k === 'angel') {
       const o = E.solo('angel', na++), T = f.t, up = T > 1.0 ? (T - 1.0) : 0, y = T < .75 ? 1.9 + 22 * Math.pow(1 - T / .75, 2) : 1.9 + up * up * 15, a = clamp((f.life - T) / .4, 0, 1); o.position.set(f.x, y, f.z - .5); o.rotation.y = -Math.PI / 2; o.scale.setScalar(1.45 * Math.max(.01, a)); const w = Math.sin(T * 13) * .42 + .1; o.part.wingL.rotation.x = w; o.part.wingR.rotation.x = -w;
-      if (f.picked) h.righteous.add(f.x, Math.max(0, y - 1.9), f.z, Math.PI / 2, f.p.size * a, 0, 0, 4); B.add(f.x, f.z, 1.7, 1.2, 1.7, 1.45, .85, .5 * a * Math.min(1, T * 4), 0, 60, 0, 1); D.add(f.x, f.z, 2.6, .08, 1.6, 1.4, .9, .9 * a, 4); P.add(f.x, y + 1.2, f.z, 4, 1.5, 1.3, .8, .32 * a, 0, 0);
+      if (f.picked) h.righteous.add(f.x, Math.max(0, y - 1.9), f.z, Math.PI / 2, f.p.size * a, 0, 0, 4); B.add(f.x, f.z, 1.7, 1.2, 1.7, 1.45, .85, .34 * a * Math.min(1, T * 4), 0, 60, 0, 1); D.add(f.x, f.z, 2.6, .08, 1.6, 1.4, .9, .9 * a, 4); P.add(f.x, y + 1.2, f.z, 4, 1.5, 1.3, .8, .32 * a, 0, 0);
     } }
   // 忌邪之眼
   G.eyes.forEach((e, i) => { const o = E.solo('eye', i), a = Math.min(1, e.t / .35, (e.life - e.t) / .4), y = 9.2 + Math.sin(t * 2.2) * .3; o.position.set(e.x, y, e.z - 3.4); o.rotation.x = -.72; o.scale.setScalar(1.06 * Math.max(.01, ease(clamp(a, 0, 1)))); o.part.rays.rotation.z = t * .7; o.part.ball.rotation.set(.34 + .1 * Math.sin(t * 3.1), Math.cos(e.ang) * .35 + .1 * Math.sin(t * 5.3), 0);
@@ -326,18 +327,15 @@ function sync(t) {
   if (G.hover && G.mode !== 'demo' && !G.over && !G.paused) { const c = G.sel === 'ghost' ? [1.6, 1.4, .9] : G.sel === 'meteor' ? [2, .7, .15] : [1.4, 1.4, 1.4]; D.add(G.hover.x, G.hover.z, rad(G.sel), .1, ...c, G.cd[G.sel] <= 0 ? .75 : .25, 5); }
   for (const k in h) h[k].end(); P.end(); D.end(); B.end();
 }
-/* ---------- 文字層：分數、倒數圈、驚嘆號（畫在 3D 上方的透明畫布） ---------- */
-let ovDpr = 1, ovDirty = false;
+/* ---------- 文字層：分數、倒數圈、驚嘆號（由顯示卡一次畫完，在所有東西的上方） ---------- */
 function overlay(t) {
-  const need = G.floaters.length || G.flash > 0 || isPop() || TUT || G.people.some(p => p.righteous || p.state === 'mad' || p.flee > 0); if (!need && !ovDirty) return; ovDirty = !!need;
-  const w = E.view.w, h = E.view.h; ox.setTransform(ovDpr, 0, 0, ovDpr, 0, 0); ox.clearRect(0, 0, w, h); if (G.mode === 'demo') return;
-  ox.textAlign = 'center'; ox.lineJoin = 'round'; const F = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', u = E.project(W / 2, 0, H / 2), u2 = E.project(W / 2 + 1, 0, H / 2), px = u2.x - u.x; // px：一單位幾像素
+  const A = E.tags; A.begin(); if (G.mode === 'demo') { A.end(); E.setVeil(0, 0, 0, 0, 0); return; }
+  const px = E.project(W / 2 + 1, 0, H / 2).x - E.project(W / 2, 0, H / 2).x, I = E.glyph; // px：一單位幾像素
   for (const p of G.people) { if (p.dead) continue;
-    if (p.righteous && p.state !== 'rescue') { const q = E.project(p.x, 3.0, p.z), k = clamp(p.rt / p.rmax, 0, 1), r = Math.max(8.5, px * .55); ox.fillStyle = 'rgba(30,18,12,.72)'; ox.beginPath(); ox.arc(q.x, q.y, r + 2.5, 0, 7); ox.fill(); ox.strokeStyle = k > .5 ? '#7bd650' : k > .25 ? '#ffb52e' : '#ff5a4d'; ox.lineWidth = r * .52; ox.beginPath(); ox.arc(q.x, q.y, r * .68, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ox.stroke(); }
-    else if (p.state === 'mad') { const q = E.project(p.x, 2.75, p.z), r = Math.max(5, px * .3); ox.strokeStyle = '#3a0a00'; ox.lineWidth = 4; for (const c of ['#3a0a00', '#ff7a45']) { ox.strokeStyle = c; ox.lineWidth = c === '#3a0a00' ? 4.5 : 2.2; ox.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * 11 + t * 9, s = r * i / 18; ox.lineTo(q.x + Math.cos(a) * s, q.y + Math.sin(a) * s); } ox.stroke(); } }
-    else if (p.flee > 0) { const q = E.project(p.x, 2.55, p.z), s = Math.max(11, px * .75); ox.font = '900 ' + s + 'px sans-serif'; ox.lineWidth = 3.5; ox.strokeStyle = '#fff'; ox.strokeText('!', q.x, q.y); ox.fillStyle = '#d3182b'; ox.fillText('!', q.x, q.y); } }
-  if (TUT && TUT.arrow) { const r = G.people.find(q => q.righteous && !q.dead && q.state !== 'rescue'); if (r) { const q = E.project(r.x, 3.4, r.z), b = q.y - 26 - Math.abs(Math.sin(t * 5)) * 10; ox.fillStyle = '#f0b93c'; ox.strokeStyle = '#5a1a08'; ox.lineWidth = 2.5; ox.beginPath(); for (const [x, y] of [[0, 14], [-12, -3], [-5, -3], [-5, -17], [5, -17], [5, -3], [12, -3]]) ox.lineTo(q.x + x, b + y); ox.closePath(); ox.fill(); ox.stroke(); ox.font = '900 16px ' + F; ox.lineWidth = 5; ox.strokeText('義人', q.x, b - 23); ox.fillStyle = '#fff6dd'; ox.fillText('義人', q.x, b - 23); } }
-  for (const f of G.floaters) { const k = f.t / f.life, q = E.project(f.x, f.y + k * 1.8, f.z), s = f.size * (f.t < .12 ? .6 + f.t * 3.5 : 1); ox.globalAlpha = 1 - k * k * k; ox.font = '900 ' + s + 'px ' + F; ox.lineWidth = 4.5; ox.strokeStyle = 'rgba(38,20,12,.9)'; const x = clamp(q.x, ox.measureText(f.text).width / 2 + 4, w - ox.measureText(f.text).width / 2 - 4); ox.strokeText(f.text, x, q.y); ox.fillStyle = f.color; ox.fillText(f.text, x, q.y); } ox.globalAlpha = 1;
-  if (G.flash > 0) { ox.fillStyle = 'rgba(' + (G.flashC || '255,255,255') + ',' + Math.min(.5, G.flash) + ')'; ox.fillRect(0, 0, w, h); }
-  if (isPop() && !G.tutorial) { const r = (G.people.length + G.cars.length) / POP_LIMIT; if (r > .75) { const a = Math.min(.6, (r - .75) * 2.2 * (.6 + .4 * Math.sin(t * 8))), g = ox.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .7); g.addColorStop(0, 'rgba(200,0,0,0)'); g.addColorStop(1, 'rgba(200,0,0,' + a + ')'); ox.fillStyle = g; ox.fillRect(0, 0, w, h); } }
+    if (p.righteous && p.state !== 'rescue') { const q = E.project(p.x, 3.0, p.z), k = clamp(p.rt / p.rmax, 0, 1); E.ringTag(q.x, q.y, Math.max(8.5, px * .55) + 2.5, k > .5 ? '#7bd650' : k > .25 ? '#ffb52e' : '#ff5a4d', k); }
+    else if (p.state === 'mad') { const q = E.project(p.x, 2.75, p.z); I(I.spiral, q.x, q.y, Math.max(5, px * .3) * 2.1, '#ff7a45', '#3a0a00', 1, t * 9); }
+    else if (p.flee > 0) { const q = E.project(p.x, 2.55, p.z), s = Math.max(11, px * .75); I(I.warn, q.x, q.y - s * .36, s, '#d3182b', '#ffffff'); } }
+  if (TUT && TUT.arrow) { const r = G.people.find(q => q.righteous && !q.dead && q.state !== 'rescue'); if (r) { const q = E.project(r.x, 3.4, r.z), b = q.y - 26 - Math.abs(Math.sin(t * 5)) * 10; I(I.arrow, q.x, b - 1, 30, '#f0b93c', '#5a1a08'); E.text('義人', q.x, b - 30, 16, '#fff6dd', '#5a1a08'); } }
+  for (const f of G.floaters) { const k = f.t / f.life, q = E.project(f.x, f.y + k * 1.8, f.z), s = f.size * (f.t < .12 ? .6 + f.t * 3.5 : 1); E.text(f.text, q.x, q.y - s * .36, s, f.color, '#26140c', 1 - k * k * k); }
+  const r = isPop() && !G.tutorial ? (G.people.length + G.cars.length) / POP_LIMIT : 0, c = G.flashC || [1, 1, 1]; E.setVeil(c[0], c[1], c[2], Math.min(.5, G.flash), r > .75 ? Math.min(.6, (r - .75) * 2.2 * (.6 + .4 * Math.sin(t * 8))) : 0); A.end();
 }

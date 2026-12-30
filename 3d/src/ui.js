@@ -13,25 +13,27 @@ function selectDis(k) { if (!G) return; G.sel = k; for (const b of bar.children)
 let toastT = 0; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600); }
 
 /* 日晷：太陽沿弧線走，天色就是倒數計時 */
-const dialPt = k => { const a = Math.PI * (1 - k); return [46 + Math.cos(a) * 38, 33 - Math.sin(a) * 25]; }; let hudKey = '';
+const dialPt = k => { const a = Math.PI * (1 - k); return [46 + Math.cos(a) * 38, 33 - Math.sin(a) * 25]; }; let hudKey = '', sunAt = ''; const shown = {}, put = (s, v) => { if (shown[s] !== v) { shown[s] = v; $(s).textContent = v; } }; // 只有內容真的改變才更新，省下重排版面的時間
 function updateHud() {
-  if (!G || G.mode === 'demo') return; $('#scoreNum').textContent = G.score;
-  for (const b of bar.children) { const k = b.dataset.k, cd = G.cd[k], c = DIS[k].cd; b.children[4].style.transform = `scaleY(${c ? cd / c : 0})`; b.children[5].textContent = cd > 0 ? cd.toFixed(1) : ''; if (k === 'ghost') b.classList.toggle('alert', G.people.some(p => p.righteous && !p.dead && p.state !== 'rescue')); }
-  const k = dayNow(), day = Math.min(1, k / .875), moon = k > .875, [x, y] = moon ? [46, 10] : dialPt(day), s = $('#sun'); s.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  if (!G || G.mode === 'demo') return; put('#scoreNum', G.score);
+  for (const b of bar.children) { const k = b.dataset.k, cd = G.cd[k], c = DIS[k].cd; v = cd > 0 ? cd.toFixed(1) : ''; if (b.cdText !== v) { b.cdText = v; b.children[4].style.transform = `scaleY(${c ? cd / c : 0})`; b.children[5].textContent = v; } if (k === 'ghost') b.classList.toggle('alert', G.people.some(p => p.righteous && !p.dead && p.state !== 'rescue')); }
+  const k = dayNow(), day = Math.min(1, k / .875), moon = k > .875, [x, y] = moon ? [46, 10] : dialPt(day), at = `translate(${x.toFixed(1)} ${y.toFixed(1)})`; if (at !== sunAt) $('#sun').setAttribute('transform', sunAt = at);
   const n = G.people.length + G.cars.length, left = Math.max(0, SODOM_TIME - G.t), key = G.tutorial ? 'tut' : isPop() ? `${n}|${Math.floor(G.t / SODOM_TIME)}|${G.saved}|${moon}` : `${Math.ceil(left)}|${G.saved}|${moon}`; if (key === hudKey) return; hudKey = key;
-  $('#dial').classList.toggle('moon', moon); const main = $('#main'), sub = $('#subinfo');
-  if (G.tutorial) { main.textContent = '新手教學'; sub.textContent = ''; $('#info').classList.remove('warn'); return; }
-  if (isPop()) { main.innerHTML = `<i class="pop"><u style="width:${Math.min(100, n / POP_LIMIT * 100)}%;background:${n > POP_LIMIT * .8 ? '#ff5a4d' : n > POP_LIMIT * .55 ? '#ffb52e' : '#7bd650'}"></u></i>${n}/${POP_LIMIT}`; sub.textContent = `第 ${Math.floor(G.t / SODOM_TIME) + 1} 天・救出 ${G.saved}`; $('#info').classList.toggle('warn', n > POP_LIMIT * .85); }
-  else { main.textContent = Math.ceil(left) + ' 秒'; sub.textContent = `救出 ${G.saved}`; $('#info').classList.toggle('warn', left <= 10); }
+  $('#dial').classList.toggle('moon', moon); const info = $('#info'), pop = isPop() && !G.tutorial; info.classList.toggle('crowd', pop); $('#pop').hidden = !pop;
+  if (G.tutorial) { put('#main', '新手教學'); put('#subinfo', ''); info.classList.remove('warn'); return; }
+  if (isPop()) { const u = $('#pop u'); u.style.transform = `scaleX(${Math.min(1, n / POP_LIMIT)})`; u.style.background = n > POP_LIMIT * .8 ? '#ff5a4d' : n > POP_LIMIT * .55 ? '#ffb52e' : '#7bd650'; put('#main', `${n}/${POP_LIMIT}`); put('#subinfo', `第 ${Math.floor(G.t / SODOM_TIME) + 1} 天・救出 ${G.saved}`); info.classList.toggle('warn', n > POP_LIMIT * .85); }
+  else { put('#main', Math.ceil(left) + ' 秒'); put('#subinfo', `救出 ${G.saved}`); info.classList.toggle('warn', left <= 10); }
 }
 
 /* ---------- 尺寸與操作 ---------- */
 let sized = '';
 function resize(force) {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (!force && sized === w + 'x' + h)) return; sized = w + 'x' + h; E.resize(w, h); ovDpr = Math.min(window.devicePixelRatio || 1, 2); ov.width = Math.round(w * ovDpr); ov.height = Math.round(h * ovDpr); ovDirty = true;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || (!force && sized === w + 'x' + h)) return; sized = w + 'x' + h; E.resize(w, h);
 }
 let rz = 0; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => READY && resize(), 120); }).observe(stage);
-const at = e => { const r = stage.getBoundingClientRect(); return E.pick(e.clientX - r.left, e.clientY - r.top); };
+const root = $('#root'), at = e => { // 手指位置 → 遊戲畫面座標（遊戲被轉回直向時，位置也要反轉）
+  const w = root.offsetWidth, h = root.offsetHeight, x = e.clientX - root.offsetLeft - w / 2, y = e.clientY - root.offsetTop - h / 2, a = -turnDeg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return E.pick(x * c - y * s + w / 2 - stage.offsetLeft, x * s + y * c + h / 2 - stage.offsetTop);
+};
 stage.addEventListener('pointerdown', e => { if (e.target.closest('#tut')) return; e.preventDefault(); if (!READY) return; const p = at(e); if (p && p.x > -.5 && p.z > -.5 && p.x < W + .5 && p.z < H + .5) useDisaster(G.sel, p.x, p.z); });
 stage.addEventListener('pointermove', e => { if (G && e.pointerType === 'mouse') G.hover = at(e); }); stage.addEventListener('pointerleave', () => { if (G) G.hover = null; });
 addEventListener('keydown', e => { if (!G || G.mode === 'demo') return; const i = parseInt(e.key, 10); if (i >= 1 && i <= 4) selectDis(DIS_ORDER[i - 1]); if (e.key === 'Escape' || e.key === 'p') togglePause(); });
@@ -48,7 +50,7 @@ $('#resetBtn').addEventListener('click', () => { const b = $('#resetBtn'), off =
   try { Object.keys(localStorage).filter(k => k.startsWith('disaster3d_best_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} tutSeen = false; off(); refreshBest(); toast('已清除分數紀錄，下次開始會重新出現新手教學'); });
 function startGame(mode, noTut) {
   closeTut(); document.body.classList.toggle('demo', mode === 'demo'); resizeWorld(); genCity(); G = newState(mode); hudKey = ''; const n = density(); if (mode === 'sodompop') { seed(40, 7); } else seed(Math.round(42 * n), Math.round(9 * n)); selectDis(G.sel); if (mode !== 'demo') startBGM(); else stopBGM();
-  showOnly(mode === 'demo' ? 'menu' : null); E.resetWatch(); if (!noTut && mode !== 'demo' && needTutorial()) startTutorial(mode);
+  showOnly(mode === 'demo' ? 'menu' : null); E.resetWatch(); low = 999; if (!noTut && mode !== 'demo' && needTutorial()) startTutorial(mode);
 }
 function resizeWorld() { const w = stage.clientWidth, h = stage.clientHeight, s = E.chooseSize(w, h); W = E.view.W = s.W; H = E.view.H = s.H; resize(true); }
 function seed(a, b) { for (let i = 0; i < a; i++) { const p = newPerson(false); p.born = 1; G.people.push(p); } for (let i = 0; i < b; i++) { const c = newCar(true); if (c) G.cars.push(c); } }
@@ -95,11 +97,12 @@ function finishTutorial() { const m = TUT ? TUT.mode : G.mode; startGame(m, true
 $('#tutNext').addEventListener('click', () => { const s = TUT && TUT.steps[TUT.i]; if (s && s.need === 'next') nextTut(); }); $('#tutSkip').addEventListener('click', finishTutorial);
 
 /* ---------- 主迴圈 ---------- */
-let last = 0, clock = 0, half = 0;
+let last = 0, clock = 0, half = 0, low = 999, cpu = 0, fpsAt = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const playing = G.mode !== 'demo' && !G.paused && !G.over; if (!playing && (half ^= 1)) return; // 選單與暫停時只跑一半畫面數，省電
+  requestAnimationFrame(loop); const playing = G.mode !== 'demo' && !G.paused && !G.over, t0 = performance.now(); E.watch(now, playing); if (!playing && (half ^= 1)) return; // 選單與暫停時只跑一半畫面數，省電
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!G.paused) { clock += dt; if (!G.over) update(dt); else { G.overT += dt; animate(dt); } }
-  E.setDay(dayNow(), G.mode === 'demo' || isPop()); sync(clock); E.render(clock, G.shake * .9); overlay(clock); updateHud(); E.watch(now, playing); if (showFps) { const i = E.info; $('#fps').textContent = `每秒 ${i.fps} 張・畫質 ${i.tier + 1}/4・${(i.tris / 1000).toFixed(0)}k 三角形・${i.calls} 指令`; }
+  E.setDay(dayNow(), G.mode === 'demo' || isPop()); sync(clock); overlay(clock); E.render(clock, G.shake * .9); updateHud(); cpu += (performance.now() - t0 - cpu) * .05;
+  if (showFps && now - fpsAt > 500) { fpsAt = now; const i = E.info; if (playing && G.t > 3 && i.fps) low = Math.min(low, i.fps); $('#fps').textContent = `每秒 ${i.fps} 張（最低 ${low > 900 ? '—' : low}）・畫質 ${i.tier + 1}/${i.top + 1}・運算 ${cpu.toFixed(1)} 毫秒・${(i.tris / 1000).toFixed(0)}k`; }
 }
 
 /* ---------- 載入：模型一個一個到，進度條跟著走 ---------- */

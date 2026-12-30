@@ -6,8 +6,8 @@ from mathutils import Vector, Matrix, Euler, noise
 TAU = math.tau
 GAME = bool(os.environ.get('GAME'))   # 產生遊戲用的輕量模型（../game）；否則產生樣品展示用的精細模型（../models）
 # 遊戲版每個模型的（顏色貼圖邊長、三角形上限、凹凸貼圖邊長、夜光貼圖邊長）
-GAME_CFG = dict(tower=(1024, 7000, 768, 512), house=(1024, 4000, 640, 384), cottage=(1024, 3400, 640, 384), beehive=(640, 1900, 384, 256), stall=(640, 2400, 0, 0), wall=(640, 1500, 384, 256), props=(768, 6000, 0, 0),
-  palm=(512, 9999, 0, 0), pond=(512, 2600, 0, 0), chariot=(768, 5000, 0, 0), warchariot=(640, 3600, 0, 0), cart=(640, 2800, 0, 0), donkey=(512, 1900, 0, 0), angel=(512, 6500, 0, 0), eye=(512, 4200, 0, 0))
+GAME_CFG = dict(rich_woman=(384, 1400, 0, 0), tower=(1024, 7000, 768, 512), house=(1024, 4000, 640, 384), cottage=(1024, 3400, 640, 384), beehive=(640, 1900, 384, 256), stall=(640, 1700, 0, 0), wall=(640, 1500, 384, 256), props=(768, 4600, 0, 0),
+  palm=(512, 9999, 0, 0), pond=(512, 2600, 0, 0), chariot=(768, 3400, 0, 0), warchariot=(640, 2500, 0, 0), cart=(640, 1900, 0, 0), donkey=(512, 1250, 0, 0), angel=(512, 6500, 0, 0), eye=(512, 4200, 0, 0))
 NIGHT = []           # 夜晚光源 (x, y, z, 強度, 半徑)
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'game' if os.environ.get('GAME') else 'models'))
 MAT = {}     # 材質名稱 -> {mat, color, rough, metal, normal}
@@ -359,7 +359,7 @@ FAST = bool(os.environ.get('FAST'))   # 快速預覽：貼圖減半、少取樣
 def finish(asset, res=1024, ao_dist=2., ao=.9, ground=True, ao_samples=36, flat=35, margin=6, tint=(.36, .20, .12), lod=0):
     from PIL import Image
     sc = bpy.context.scene; os.makedirs(OUT, exist_ok=True)
-    if GAME: res, tris, rn, rg = GAME_CFG.get(asset, (384, 1400, 0, 0)); ao_samples = 28
+    if GAME: res, tris, rn, rg = GAME_CFG.get(asset, (384, 850, 0, 0)); ao_samples = 28
     if FAST: res //= 2; ao_samples = 12
     o = join([x for x in bpy.data.objects if x.type == 'MESH']); o.name = asset
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5); bm.to_mesh(o.data); bm.free()
