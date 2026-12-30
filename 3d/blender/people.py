@@ -50,6 +50,16 @@ elif who == 'commoner':        # 平民：短麻衣、頭巾、抱著一籃椰�
     p.cap('wrap', lambda a: 1.0 + .28 * min(1, a / 2), 1.13, .012, 9, .03, lump=.05)
     for j, (pl, kk) in enumerate(((1.06, 1.15), (.92, 1.16))): p.band(pl, kk, p.R * .115, 'wrap', tilt=-.13 + .07 * j)
     b = p.hp(math.pi, 1.2, 1.18); [loft(curve([b, b + Vector((sx * .05, .05, -p.R * .5)), b + Vector((sx * .07, .02, -p.R * 1.35))], 6), [(p.R * q, p.R * .05) for q in (.10, .16, .18, .19, .20, .16)], 8, 'wrap', 'head') for sx in (-1, 1)]
+elif who == 'jar_woman':       # 頂水婦女：素色長衣、頭巾、頭頂水罐
+    p = Person(P, '#c48a5a', '#ae7546'); hair_mat('hair', '#160c08', '#3d2415', 'strand', P)
+    cloth('dress', '#c99a5e', '#b7884c', stripes=[(.12, .03, '#7a3f22'), (.20, .012, '#efe0bd')], fuzz=1.); cloth('veil', '#e9dcbc', '#d6c59c', fuzz=1.); cloth('rope', '#6e4b2a', '#8b6338')
+    p.robe('dress', .05, .30, .08, 10); p.belt('rope', .04, None); p.legs(); p.arm(1, 'dress', .50, 'up', 1, flare=1.5, part='body'); p.arm(-1, 'dress', .50, 'rest', 1, flare=1.5)
+    p.head('#160c08', lash=True); p.cap('hair', lambda a: .98 + .6 * min(1, a / 1.35) ** 1.5, 1.07, .016, 30, .03)
+    p.cap('veil', lambda a: .86 + .60 * min(1, a / 1.1) ** 1.6 + .6 * max(0, min(1, (a - 1.0) / .6)), 1.14, .010, 13, .03, lump=.03)
+    def drape(u, v): az = 1.15 + u * (TAU - 2.3); a = p.hp(az, 1.7, 1.15); e = p.surf(az, P['zs'] - .22, 1.08, .04); q = a.lerp(e, v); return q + (q - Vector((0, 0, q.z))).normalized() * .014 * math.sin(az * 15) * v
+    sheet(drape, 36, 8, 'veil', 'head', .014)
+    top = P['zc'] + P['R'] * 1.06; torus(.115, .035, (0, 0, top), mat='veil', part='body', seg=18, s2=7)
+    for o in jar((0, 0, top), .42, .165, 'clay'): pass
 else:                          # 義人：白麻長袍、頭巾、牧杖
     p = Person(P, '#cf9a6c', '#bd8656'); hair_mat('hair', '#9d9282', '#f0eadf', 'curl', P); cloth('robe', '#fffaf0', '#f1e8d6', fuzz=.9); cloth('mantle', '#f6eedd', '#e6dac0', fuzz=1.0, stripes=[(P['zs'] - .34, .014, '#c9a45a')]); cloth('rope', '#a88452', '#8f6c3e')
     p.robe('robe', .075, A(.315, .270), .085, 10); p.belt('rope', .035, None); p.sash('rope', .05, .22, .03, 'rope'); p.shawl('mantle', A(.755, 1.22), A(.13, .135), A(.16, .20), -1.25, None); p.legs()
@@ -62,4 +72,5 @@ else:                          # 義人：白麻長袍、頭巾、牧杖
         t = v * 2; q = a.lerp(m, t) if t < 1 else m.lerp(e, t - 1); return q + (q - Vector((0, 0, q.z))).normalized() * .014 * math.sin(az * 15) * v
     sheet(drape, 44, 10, 'mantle', 'head', .014)
     MARK['halo'] = [[0, 0, P['zc'], p.R]]
-p.turn(); finish(f'{who}_{prop}', 1024 if prop == 'q' else 768, ao_dist=.5, ao=.85, ground=False, flat=62, lod=.17)
+dye(*[m for m in dict(rich_man=('shawl', 'sash'), rich_woman=('dress',), commoner=('tunic',), jar_woman=('dress',), righteous=()).get(who, ())])
+p.turn(); finish(f'{who}_{prop}' if not GAME else who, 1024 if prop == 'q' else 768, ao_dist=.5, ao=.85, ground=False, flat=62, lod=.17)

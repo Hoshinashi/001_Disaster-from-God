@@ -104,6 +104,8 @@ class Person:
              'raise': [(sx * (P['sw'] + o * 1.2), -.06, P['ze'] + .02), (sx * (P['sw'] + o * .85), -.24, P['ze'] + (P['ze'] - P['zh']) * .62)],
              'staff': [(sx * (P['sw'] + o * 1.1), -.03, P['ze'] + .0), (sx * (P['sw'] + o * 1.3), -.21, P['ze'] + .0)],
              'carry': [(sx * (P['sw'] + o * .8), -.05, P['ze'] - .005), (sx * (P['sw'] - .06), -.27, P['ze'] - .035)],
+             'up': [(sx * (P['sw'] + o * 1.9), -.04, P['zs'] + .10), (sx * (P['R'] * .92), -.06, P['zc'] + P['R'] * .98)],
+             'rein': [(sx * (P['sw'] + o * .9), -.06, P['ze'] + .02), (sx * (P['sw'] - .02), -.30, P['ze'] + .04)],
              'reach': [(sx * (P['sw'] + o * 1.6), -.08, P['ze'] + .06), (sx * (P['sw'] + o * 2.2), -.26, P['ze'] + .02)]}[pose]
         c = curve([a, W[0], W[1]], 13); rad = [float(np.interp(i / 12, [0, .15, .5, .62, 1], [.066, .070, .056, .055, .042])) * k * 1.12 for i in range(13)]
         loft(c, rad, 12, 'skin', part)
@@ -113,7 +115,7 @@ class Person:
             ball(rad[0] * 1.13 + .008, a + Vector((-sx * .012, 0, -.004)), sleeve, part, 12, 9)
         h = c[-1]; d = (c[-1] - c[-2]).normalized(); H = P['hand']; f = Vector((0, -1, 0)); f = (f - d * f.dot(d)).normalized() if abs(f.dot(d)) < .95 else Vector((0, 0, 1)); n = d.cross(f)
         for i in range(bracelets): t = 11 - i * .9; p = c[int(t)].lerp(c[min(12, int(t) + 1)], t % 1); u = f; loft([p + (f * math.cos(b) + n * math.sin(b)) * (rad[int(t)] + .010) for b in [TAU * j / 16 for j in range(17)]], .0095 if not s.real else .007, 6, 'gold', part, cap=False)
-        grip = pose in ('raise', 'staff', 'carry'); pm = h + d * H * .75
+        grip = pose in ('raise', 'staff', 'carry', 'rein'); pm = h + d * H * .75
         rot = Matrix((n, f, d)).transposed().to_euler()
         ball((H * .55, H * .82, H * .95), pm, 'skin', part, 12, 9, rot)
         for i in range(4):

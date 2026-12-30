@@ -1,34 +1,35 @@
-# 所多瑪 3D 版（製作中）
+# 天災降臨 3D（所多瑪）
 
-目前是「風格確認」階段：先做幾個模型樣品，確定風格後才會改建整個遊戲。原本的 2D 遊戲（根目錄的 `index.html`）沒有更動。
+所多瑪模式的 3D 版，玩法、計分、救援規則與 2D 版相同。2D 版（根目錄的 `index.html`，含現代城市）沒有更動。
 
-## 怎麼看樣品
+## 怎麼玩
 
-下載 `3d/preview.html`，用瀏覽器打開就能看，不需要安裝任何東西。
+下載 `3d/index.html`，用瀏覽器打開就能玩，不需要安裝任何東西。放上 GitHub Pages 後，網址是 `https://帳號.github.io/GameTest001/3d/`。
 
-- 下方選單切換物件；拖曳旋轉、滾輪或雙指縮放
-- 右上角可以切換鏡頭角度（45°／52°／60°）、人物比例（Q 版／寫實）、時段（黃昏／正午／夜晚）
+- **限時審判**：從日出、正午、黃昏到入夜，共 90 秒。上方的日晷就是倒數計時
+- **人口爆炸**：日夜不斷輪替，城裡超過 150 個人車就輸，比誰撐得久
+- 固定 52 度俯視，手機直式、橫式和電腦會自動調整城市大小
 
 ## 檔案
 
 | 位置 | 內容 |
 |---|---|
-| `preview.html` | 樣品展示頁（由 `build.js` 產生，不要直接改） |
+| `index.html` | 遊戲成品（由 `build-game.js` 產生，不要直接改） |
+| `src/game.js` | 遊戲規則與城市配置。想調整難度，改最上面的「設定值」 |
+| `src/engine.js` | 3D 畫面：日夜光影、特效、自動調整畫質 |
+| `src/ui.js`、`src/game.html` | 選單、分數列、新手教學 |
+| `src/audio.js` | 音效與背景音樂（即時合成） |
 | `blender/` | 建模程式：用 Blender 的 Python 模組產生模型並烘焙材質 |
-| `models/` | 產生的模型（`.glb`）與貼圖（`_col` 顏色、`_nrm` 凹凸、`_orm` 陰影／粗糙度／金屬感）；`.lod.glb` 是遊戲用的輕量版 |
-| `src/kit.js` | 載入模型、燈光、火焰、水面、地面、走路動作（正式遊戲會共用） |
-| `src/preview.*` | 展示頁 |
+| `game/` | 產生的模型（`.glb`）與貼圖（`_col` 顏色、`_nrm` 凹凸、`_orm` 染色區／粗糙度／金屬感、`_ngt` 夜晚火光） |
 
 ## 重新產生
 
 ```bash
-pip install bpy==5.3.1 pillow
+npm i three@0.186.1 esbuild && node 3d/build-game.js
 ```
 
-```bash
-cd 3d/blender && python house.py && python people.py rich_man q
-```
+改了模型才需要這一步（以房子為例）：
 
 ```bash
-npm i three@0.186.1 esbuild && node 3d/build.js
+pip install bpy==5.3.1 pillow && cd 3d/blender && GAME=1 python house.py
 ```

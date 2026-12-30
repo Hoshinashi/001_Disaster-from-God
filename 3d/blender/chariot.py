@@ -68,4 +68,5 @@ for n, yy in (('A', .56), ('B', -.56)):
     for p in PARTS:
         if p not in old: PIVOT[p] = tuple(Vector(PIVOT[p]) + Vector(mv))
     loft(curve([(3.06, yy * .80, 1.58), (2.4, yy * .72, 1.66), (.9, yy * .62, 1.42), (X + L / 2 - .05, yy * .5, 1.52)], 14), .014, 5, 'leather')
+dye('canopyTop', 'canopy', 'curtain', 'blanket')
 finish('chariot', 1536, ao_dist=1.2, lod=.35)

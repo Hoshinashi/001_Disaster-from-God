@@ -4,7 +4,12 @@ import numpy as np
 from mathutils import Vector, Matrix, Euler, noise
 
 TAU = math.tau
-OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'models'))
+GAME = bool(os.environ.get('GAME'))   # 產生遊戲用的輕量模型（../game）；否則產生樣品展示用的精細模型（../models）
+# 遊戲版每個模型的（顏色貼圖邊長、三角形上限、凹凸貼圖邊長、夜光貼圖邊長）
+GAME_CFG = dict(tower=(1024, 7000, 768, 512), house=(1024, 4000, 640, 384), cottage=(1024, 3400, 640, 384), beehive=(640, 1900, 384, 256), stall=(640, 2400, 0, 0), wall=(640, 1500, 384, 256), props=(768, 6000, 0, 0),
+  palm=(512, 9999, 0, 0), pond=(512, 2600, 0, 0), chariot=(768, 5000, 0, 0), warchariot=(640, 3600, 0, 0), cart=(640, 2800, 0, 0), donkey=(512, 1900, 0, 0), angel=(512, 6500, 0, 0), eye=(512, 4200, 0, 0))
+NIGHT = []           # 夜晚光源 (x, y, z, 強度, 半徑)
+OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'game' if os.environ.get('GAME') else 'models'))
 MAT = {}     # 材質名稱 -> {mat, color, rough, metal, normal}
 PARTS = ['body']   # 可動零件名稱（輪子、手、腳…）
 PIVOT = {'body': (0, 0, 0)}
@@ -12,7 +17,7 @@ MARK = {}    # 特效位置（火盆、光暈…），給遊戲程式使用
 
 def reset(seed=1):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    MAT.clear(); PARTS[:] = ['body']; PIVOT.clear(); PIVOT['body'] = (0, 0, 0); MARK.clear()
+    MAT.clear(); PARTS[:] = ['body']; PIVOT.clear(); PIVOT['body'] = (0, 0, 0); MARK.clear(); NIGHT.clear()
     random.seed(seed); noise.seed_set(seed)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
@@ -83,7 +88,7 @@ class M:
             nd = s.n('ShaderNodeRGB' if is_color else 'ShaderNodeValue')
             nd.outputs[0].default_value = lin(v) if isinstance(v, str) else v
             return nd.outputs[0]
-        MAT[s.name] = dict(mat=s.m, color=sock(color, True), rough=sock(rough, False), metal=sock(metal, False), out=o, bsdf=b)
+        MAT[s.name] = dict(mat=s.m, color=sock(color, True), rough=sock(rough, False), metal=sock(metal, False), out=o, bsdf=b, dye=sock(0., False), glow=sock('#000000', True))
         return s.name
 
 def palette():
@@ -142,7 +147,7 @@ def palette():
     m = M('leaf_dry'); g = m.noise(3, 3); m.done(m.mix(m.smooth(g, .35, .7), '#a07a34', '#cda756'), .8, 0.)
     m = M('date'); g = m.noise(20, 2); m.done(m.mix(m.smooth(g, .35, .65), '#a8481a', '#e08a2a'), .45, 0.)
     m = M('trunk'); x, y, z = m.xyz(); g = m.noise(6, 5, .6, m.scale(1, 1, 2)); m.done(m.mix(m.smooth(m.point, .46, .56), '#5d3f24', '#b58a58'), .92, 0., m.bump(g, .8, .03))
-    m = M('dark'); m.done('#2a160b', .95)
+    m = M('dark'); m.done('#2a160b', .95); MAT['dark']['glow'].default_value = lin('#ffb050')   # 夜晚門窗透出燈光
     return MAT
 
 def cloth(name, base, base2=None, stripes=None, pat=None, rough=.86, fuzz=.35, axis='z', cyl=False):
@@ -333,6 +338,15 @@ def move(objs, loc=(0, 0, 0), rot=(0, 0, 0), sc=1):
     for o in objs: o.data.transform(mx)
     return objs
 
+def dye(*names):
+    """標記可以換色的布料／毛色：遊戲裡同一個模型能染成不同顏色"""
+    for n in names: MAT[n]['dye'].default_value = 1.
+
+def flatten(objs):
+    """把多零件的模型併回主體（例如騎士坐在驢背上，手腳不需要再動）"""
+    for o in objs: o.data.attributes['part'].data.foreach_set('value', [0] * len(o.data.polygons))
+    return objs
+
 class Group:
     """記錄 with 區塊內建立的物件，方便整組移動"""
     def __enter__(s): s.b = set(bpy.data.objects.keys()); s.pre = set(bpy.data.objects); return s
@@ -345,6 +359,7 @@ FAST = bool(os.environ.get('FAST'))   # 快速預覽：貼圖減半、少取樣
 def finish(asset, res=1024, ao_dist=2., ao=.9, ground=True, ao_samples=36, flat=35, margin=6, tint=(.36, .20, .12), lod=0):
     from PIL import Image
     sc = bpy.context.scene; os.makedirs(OUT, exist_ok=True)
+    if GAME: res, tris, rn, rg = GAME_CFG.get(asset, (384, 1400, 0, 0)); ao_samples = 28
     if FAST: res //= 2; ao_samples = 12
     o = join([x for x in bpy.data.objects if x.type == 'MESH']); o.name = asset
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5); bm.to_mesh(o.data); bm.free()
@@ -374,12 +389,21 @@ def finish(asset, res=1024, ao_dist=2., ao=.9, ground=True, ao_samples=36, flat=
         a = np.empty(rs * rs * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(rs, rs, 4)[::-1, :, :3]
         if half: a = np.asarray(Image.fromarray(a[..., 0].copy()).resize((res, res), Image.BICUBIC))[..., None]   # 陰影很柔和，半解析度就夠
         return a
+    def save_img(n, a, q, size=0):
+        im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
+        if size and size < im.width: im = im.resize((size, size), Image.LANCZOS)
+        im.save(f'{OUT}/{asset}_{n}.webp', quality=q, method=6)
     col = bake('color', 2, 'color'); rough = bake('rough', 1, 'rough')[..., :1]; metal = bake('metal', 1, 'metal')[..., :1]
     nor = bake('NORMAL', 2 if not FAST else 1); occ = bake('AO', ao_samples, half=True)[..., :1]
+    if GAME: return finish_game(o, asset, res, tris, rn, rg, bake, save_img, occ, col, rough, metal, nor, ao, tint, used, go if ground else None)
     k = 1 - ao * (1 - occ); shade = k + (1 - k) * np.array(tint) * .55       # 陰影帶一點暖色，不會死黑
     save = lambda n, a, q: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}/{asset}_{n}.webp', quality=q, method=6)
     save('col', srgb(col * shade), 84); save('nrm', nor, 80); save('orm', np.concatenate([occ, rough, metal], 2).reshape(res // 2, 2, res // 2, 2, 3).mean((1, 3)), 76)
     if ground: bpy.data.objects.remove(go, do_unlink=True)
+    split_export(o, asset, lod, res)
+
+def split_export(o, asset, lod, res, tris=0):
+    sc = bpy.context.scene
     # 依零件拆開並設定旋轉中心
     pid = np.empty(len(o.data.polygons), np.int32); o.data.attributes['part'].data.foreach_get('value', pid)
     base = o.data; res_objs = []
@@ -389,6 +413,10 @@ def finish(asset, res=1024, ao_dist=2., ao=.9, ground=True, ao_samples=36, flat=
         pv = Vector(PIVOT[p]); bmesh.ops.translate(b, verts=b.verts, vec=-pv); b.to_mesh(me); b.free(); me.materials.clear()
         no = bpy.data.objects.new(p, me); no.location = pv; sc.collection.objects.link(no); res_objs.append(no)
     bpy.data.objects.remove(o, do_unlink=True)
+    if tris:                                             # 遊戲版：減面後直接輸出
+        n = sum(len(x.data.polygons) for x in res_objs)
+        if n > tris:
+            for x in res_objs: d = x.modifiers.new('d', 'DECIMATE'); d.ratio = max(tris / n, .38 if x.name.startswith('wheel') else 0, min(1, 60 / len(x.data.polygons))); apply(x)
     bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in res_objs]; bpy.context.view_layer.objects.active = res_objs[0]
     bpy.ops.export_scene.gltf(filepath=f'{OUT}/{asset}.glb', export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True, export_tangents=False, export_attributes=False, export_animations=False)
     print(f'[{asset}] 三角形 {sum(len(x.data.polygons) for x in res_objs)}，貼圖 {res}px，零件 {[x.name for x in res_objs]}')
@@ -397,3 +425,26 @@ def finish(asset, res=1024, ao_dist=2., ao=.9, ground=True, ao_samples=36, flat=
         bpy.ops.export_scene.gltf(filepath=f'{OUT}/{asset}.lod.glb', export_format='GLB', use_selection=True, export_materials='NONE', export_yup=True, export_attributes=False, export_animations=False)
         print(f'   輕量版三角形 {sum(len(x.data.polygons) for x in res_objs)}')
     json.dump(MARK, open(f'{OUT}/{asset}.json', 'w'))
+
+def finish_game(o, asset, res, tris, rn, rg, bake, save, occ, col, rough, metal, nor, ao, tint, used, go):
+    """遊戲版輸出：顏色已含陰影；orm 的 R＝可染色區、G＝粗糙度、B＝金屬感；另外烘焙夜晚火光"""
+    sc = bpy.context.scene; k = 1 - ao * (1 - occ); shade = k + (1 - k) * np.array(tint) * .55
+    save('col', srgb(col * shade), 72); mask = bake('dye', 1, 'dye')[..., :1]
+    save('orm', np.concatenate([mask, rough, metal], 2), 62, max(128, res // 3))
+    m = mask[..., 0] > .5
+    if m.any(): MARK['lum'] = round(float(((col * shade) @ np.array([.30, .55, .15]))[m].mean()), 4)   # 可染色區的平均亮度，遊戲換色時用
+    if rn: save('nrm', nor, 56, rn)
+    if rg:
+        for x, y, z, p, r in NIGHT:
+            l = bpy.data.lights.new('l', 'POINT'); l.energy = p; l.color = (1, .50, .18); l.shadow_soft_size = r; b = bpy.data.objects.new('l', l); b.location = (x, y, z); sc.collection.objects.link(b)
+        rs = rg * 2 if not FAST else rg; im = bpy.data.images.new('night', rs, rs, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Non-Color'; nds = []
+        for u in used: t = u['mat'].node_tree; nd = t.nodes.new('ShaderNodeTexImage'); nd.image = im; t.nodes.active = nd; nds.append((t, nd))
+        sc.cycles.samples = 90 if not FAST else 24; sc.cycles.max_bounces = 3; b = sc.render.bake; b.use_pass_direct = b.use_pass_indirect = b.use_pass_color = True
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.bake(type='DIFFUSE', margin=6, margin_type='EXTEND'); [t.nodes.remove(nd) for t, nd in nds]
+        a = np.empty(rs * rs * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(rs, rs, 4)[::-1, :, :3]
+        from PIL import Image, ImageFilter
+        g = bake('glow', 1, 'glow'); st = g.shape[0] // rs if g.shape[0] >= rs else 1; g = np.stack([np.asarray(Image.fromarray(g[..., i].copy()).resize((rs, rs), Image.BOX)) for i in range(3)], 2)
+        n = 1 - np.exp(-(a * 1.0 + g * .9)); q = Image.fromarray((srgb(n) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)); save('ngt', np.asarray(q) / 255., 70, rg)
+    if go: bpy.data.objects.remove(go, do_unlink=True)
+    split_export(o, asset, 0, res, tris)
