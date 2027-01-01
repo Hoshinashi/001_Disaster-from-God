@@ -67,7 +67,7 @@ $('#finishBtn').addEventListener('click', () => { G.paused = false; showOnly(nul
 $('#muteBtn').addEventListener('click', () => { muted = !muted; $('#muteBtn').classList.toggle('off', muted); if (muted) stopBGM(); else if (G && !G.paused && !G.over) startBGM(); });
 let showFps = false; $('#fpsBtn').addEventListener('click', () => { showFps = !showFps; $('#fpsBtn').textContent = showFps ? '隱藏流暢度' : '顯示流暢度'; $('#fps').hidden = !showFps; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode !== 'demo' && !G.over && !G.paused) togglePause(); });
-if (/github\.io$/.test(location.hostname)) $('#to2d').hidden = false;
+if (!/github\.io$|^localhost$/.test(location.hostname)) $('#to2d').href = 'https://hoshinashi.github.io/001_Disaster-from-God/'; // 不在網站上（單獨下載、Claude 裡的成品）時，旁邊沒有 2D 版的檔案，改開公開網址
 
 /* ---------- 新手教學 ---------- */
 let TUT = null, tutSeen = false; const needTutorial = () => !tutSeen && !store.has('best_sodom') && !store.has('best_sodompop');

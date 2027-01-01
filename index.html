@@ -64,6 +64,13 @@ h2{margin:0 0 6px;font-size:28px}
 .mode span{font-size:13px;opacity:.9}
 .mode .em{font-size:32px}
 .mode .best{margin-left:auto;font-size:12px;text-align:right;opacity:.9;white-space:nowrap}
+/* 換到 3D 版的按鈕：用外框樣式，和「開始玩」的模式按鈕區分開來 */
+.swap{line-height:normal;border:2px solid #d4a017;border-radius:16px;padding:10px 14px;text-align:left;color:#6b4a1a;background:#fbf3df;text-decoration:none;display:flex;align-items:center;gap:12px}
+.swap:active{transform:scale(.97)}
+.swap b{font-size:19px;display:block}
+.swap span{font-size:13px}
+.swap .em{font-size:32px}
+.swap .go{margin-left:auto;font-size:26px;font-weight:900}
 .m-timed{background:linear-gradient(135deg,#ff7a45,#ff4d4f)}
 .m-endless{background:linear-gradient(135deg,#36cfc9,#1890ff)}
 .m-pop{background:linear-gradient(135deg,#9254de,#c41d7f)}
@@ -141,6 +148,7 @@ h2{margin:0 0 6px;font-size:28px}
       <button class="mode m-sodompop" data-mode="sodompop"><span class="em">🏛️</span><div><b>所多瑪・人口爆炸</b><span>罪人越聚越多，城擠爆就輸；義人仍會出現</span></div><div class="best" data-best="sodompop"></div></button>
       <button class="mode m-timed" data-mode="timed"><span class="em">⏱️</span><div><b>現代・限時</b><span>60 秒內拿到最高分</span></div><div class="best" data-best="timed"></div></button>
       <button class="mode m-pop" data-mode="pop"><span class="em">🏙️</span><div><b>現代・人口爆炸</b><span>人越來越多，城市擠爆就輸了</span></div><div class="best" data-best="pop"></div></button>
+      <a class="swap" id="to3d" href="3d/index.html"><span class="em">🏺</span><div><b>試玩 3D 版</b><span>所多瑪限定，從日出玩到入夜</span></div><span class="go">›</span></a>
     </div>
     <div class="how">
       <h3>📜 所多瑪：罪惡之城的審判</h3>
