@@ -4,7 +4,7 @@
 
 ## 怎麼玩
 
-下載 `3d/index.html`，用瀏覽器打開就能玩，不需要安裝任何東西。放上 GitHub Pages 後，網址是 `https://帳號.github.io/GameTest001/3d/`。
+下載 `3d/index.html`，用瀏覽器打開就能玩，不需要安裝任何東西。放上 GitHub Pages 後，網址是 `https://hoshinashi.github.io/001_Disaster-from-God/3d/`。
 
 - **限時審判**：從日出、正午、黃昏到入夜，共 90 秒。上方的日晷就是倒數計時
 - **人口爆炸**：日夜不斷輪替，城裡超過 150 個人車就輸，比誰撐得久
